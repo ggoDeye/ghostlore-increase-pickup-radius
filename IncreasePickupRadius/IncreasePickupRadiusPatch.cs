@@ -1,94 +1,89 @@
 using UnityEngine;
 using HarmonyLib;
-using System.Collections.Generic;
-using System;
-using System.Linq;
+using System.Reflection;
 
-namespace MOD_NAMESPACE_PLACEHOLDER
+namespace IncreasePickupRadius
 {
 	/// <summary>
-	/// Harmony patch template for MOD_NAME_PLACEHOLDER.
-	/// Replace this with your actual patches.
-	/// 
-	/// Common patch patterns:
-	/// - [HarmonyPrefix] - Runs before the original method
-	/// - [HarmonyPostfix] - Runs after the original method  
-	/// - [HarmonyTranspiler] - Modifies IL code
-	/// - [HarmonyFinalizer] - Runs after method completes (even on exceptions)
+	/// Harmony patches for increasing AutoPickup radius in Ghostlore.
+	/// This mod increases the pickup radius for items with the AutoPickup attribute.
+	/// Performance optimized: Sets values once during initialization instead of every frame.
 	/// </summary>
-	[HarmonyPatch(typeof(SomeClass))]
-	public class SomeClassPatch
+	[HarmonyPatch(typeof(AutoPickItem))]
+	public class AutoPickItemPatch
 	{
 		/// <summary>
-		/// Prefix patch - runs before the original method
-		/// Return false to skip the original method, true to run it
+		/// Multiplier for pickup radius. Can be configured via ModConfig.
 		/// </summary>
-		[HarmonyPrefix]
-		[HarmonyPatch("SomeMethod")]
-		static bool Prefix(SomeClass __instance)
+		public static float PickupRadiusMultiplier = 12.0f;
+
+		/// <summary>
+		/// Multiplier for vacuum speed. Can be configured via ModConfig.
+		/// </summary>
+		public static float VacuumSpeedMultiplier = 5.0f;
+
+		/// <summary>
+		/// Cache for original values to avoid repeated reflection calls.
+		/// </summary>
+		private static readonly FieldInfo vacuumDistanceField = typeof(AutoPickItem).GetField("vacuumDistance", BindingFlags.NonPublic | BindingFlags.Instance);
+		private static readonly FieldInfo pickDistanceField = typeof(AutoPickItem).GetField("pickDistance", BindingFlags.NonPublic | BindingFlags.Instance);
+		private static readonly FieldInfo vacuumSpeedField = typeof(AutoPickItem).GetField("vacuumSpeed", BindingFlags.NonPublic | BindingFlags.Instance);
+
+		/// <summary>
+		/// Postfix patch for AutoPickItem.TriggerOnCharacterSpawn to set pickup radius once during initialization.
+		/// This is much more performant than modifying values every frame in FixedUpdate.
+		/// </summary>
+		[HarmonyPostfix]
+		[HarmonyPatch("TriggerOnCharacterSpawn")]
+		static void Postfix(AutoPickItem __instance)
 		{
 			try
 			{
-				// Your patch logic here
-				// Access original method parameters via __instance
-				
-				// Return false to skip original method, true to run original method
-				return true;
+				if (vacuumDistanceField != null && pickDistanceField != null && vacuumSpeedField != null)
+				{
+					// Get current values
+					float currentVacuumDistance = (float)vacuumDistanceField.GetValue(__instance);
+					float currentPickDistance = (float)pickDistanceField.GetValue(__instance);
+					float currentVacuumSpeed = (float)vacuumSpeedField.GetValue(__instance);
+
+					// Apply multiplier to increase pickup range (set once during initialization)
+					vacuumDistanceField.SetValue(__instance, currentVacuumDistance * PickupRadiusMultiplier);
+					pickDistanceField.SetValue(__instance, currentPickDistance * PickupRadiusMultiplier);
+					vacuumSpeedField.SetValue(__instance, currentVacuumSpeed * VacuumSpeedMultiplier);
+				}
 			}
 			catch (System.Exception ex)
 			{
-				Debug.LogError($"[MOD_NAME_PLACEHOLDER] Error in SomeMethod prefix: {ex.Message}");
-				return true; // Let original method run on error
+				Debug.LogError($"[IncreasePickupRadius] Error in AutoPickItem TriggerOnCharacterSpawn postfix: {ex.Message}");
 			}
 		}
 
 		/// <summary>
-		/// Postfix patch - runs after the original method
-		/// Useful for modifying return values or performing cleanup
+		/// Postfix patch for AutoPickItem.OnCharacterAfterDeserialize to handle loaded characters.
+		/// This ensures the pickup radius is applied when loading saved games.
 		/// </summary>
 		[HarmonyPostfix]
-		[HarmonyPatch("SomeMethod")]
-		static void Postfix(SomeClass __instance, ref int __result)
+		[HarmonyPatch("OnCharacterAfterDeserialize")]
+		static void PostfixDeserialize(AutoPickItem __instance)
 		{
 			try
 			{
-				// Your postfix logic here
-				// Modify __result to change the return value
+				if (vacuumDistanceField != null && pickDistanceField != null && vacuumSpeedField != null)
+				{
+					// Get current values
+					float currentVacuumDistance = (float)vacuumDistanceField.GetValue(__instance);
+					float currentPickDistance = (float)pickDistanceField.GetValue(__instance);
+					float currentVacuumSpeed = (float)vacuumSpeedField.GetValue(__instance);
+
+					// Apply multiplier to increase pickup range (set once during deserialization)
+					vacuumDistanceField.SetValue(__instance, currentVacuumDistance * PickupRadiusMultiplier);
+					pickDistanceField.SetValue(__instance, currentPickDistance * PickupRadiusMultiplier);
+					vacuumSpeedField.SetValue(__instance, currentVacuumSpeed * 100);
+				}
 			}
 			catch (System.Exception ex)
 			{
-				Debug.LogError($"[MOD_NAME_PLACEHOLDER] Error in SomeMethod postfix: {ex.Message}");
-			}
-		}
-	}
-
-	/// <summary>
-	/// Example patch for input handling using the game's InputManager
-	/// </summary>
-	[HarmonyPatch(typeof(InputManager))]
-	public class InputManagerPatch
-	{
-		private static float lastActionTime = 0f;
-		private const float actionCooldown = 0.5f;
-
-		[HarmonyPostfix]
-		[HarmonyPatch("Update")]
-		static void Postfix()
-		{
-			try
-			{
-				// Example: Check for a hotkey using the game's InputManager
-				// if (Singleton<InputManager>.instance != null && 
-				//     Singleton<InputManager>.instance.IsKeyDown(GameKey.Slot1, 0) && 
-				//     Time.time - lastActionTime > actionCooldown)
-				// {
-				//     // Perform action
-				//     lastActionTime = Time.time;
-				// }
-			}
-			catch (System.Exception ex)
-			{
-				Debug.LogError($"[MOD_NAME_PLACEHOLDER] Error in input handling: {ex.Message}");
+				Debug.LogError($"[IncreasePickupRadius] Error in AutoPickItem OnCharacterAfterDeserialize postfix: {ex.Message}");
 			}
 		}
 	}

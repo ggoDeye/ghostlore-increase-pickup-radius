@@ -2,34 +2,40 @@ using UnityEngine;
 using HarmonyLib;
 using System.Reflection;
 
-namespace MOD_NAMESPACE_PLACEHOLDER
+namespace IncreasePickupRadius
 {
 	/// <summary>
-	/// Entry point for the MOD_NAME_PLACEHOLDER mod.
-	/// This mod [DESCRIPTION_PLACEHOLDER].
+	/// Entry point for the Increase Pickup Radius mod.
+	/// This mod increases the pickup radius for items with the AutoPickup attribute.
 	/// </summary>
 	public class ModLoader : IModLoader
 	{
 		private static Harmony harmony;
+		private static ModConfig config;
 
 		/// <summary>
 		/// Called when mod is first loaded.
 		/// </summary>
 		public void OnCreated()
 		{
-			Debug.Log("[MOD_NAME_PLACEHOLDER] OnCreated() called - Applying patches...");
+			// Debug.Log"[IncreasePickupRadius] OnCreated() called - Applying patches...");
 
 			try
 			{
+				// Initialize configuration
+				config = ModConfig.GetDefault();
+				config.ValidateSettings();
+				config.ApplySettings();
+
 				// Initialize Harmony for patching with error handling
-				harmony = new Harmony("com.MOD_CONFIG_NAME_PLACEHOLDER");
-				Debug.Log("[MOD_NAME_PLACEHOLDER] Harmony created, applying patches...");
+				harmony = new Harmony("com.ggoDeye.increase-pickup-radius");
+				// Debug.Log"[IncreasePickupRadius] Harmony created, applying patches...");
 				harmony.PatchAll(Assembly.GetExecutingAssembly());
-				Debug.Log("[MOD_NAME_PLACEHOLDER] Patches applied successfully");
+				// Debug.Log"[IncreasePickupRadius] Patches applied successfully");
 			}
 			catch (System.Exception ex)
 			{
-				Debug.LogError($"[MOD_NAME_PLACEHOLDER] Error applying patches: {ex.Message}");
+				Debug.LogError($"[IncreasePickupRadius] Error applying patches: {ex.Message}");
 			}
 		}
 
@@ -41,9 +47,11 @@ namespace MOD_NAMESPACE_PLACEHOLDER
 			// Clean up patches
 			if (harmony != null)
 			{
-				harmony.UnpatchAll("com.MOD_CONFIG_NAME_PLACEHOLDER");
+				harmony.UnpatchAll("com.ggoDeye.increase-pickup-radius");
 				harmony = null;
 			}
+
+			// Debug.Log"[IncreasePickupRadius] Mod unloaded and patches removed");
 		}
 
 		/// <summary>
@@ -52,7 +60,13 @@ namespace MOD_NAMESPACE_PLACEHOLDER
 		/// <param name="mode">Either a new game, or a previously saved game.</param>
 		public void OnGameLoaded(LoadMode mode)
 		{
-			Debug.Log("[MOD_NAME_PLACEHOLDER] OnGameLoaded() called");
+			// Debug.Log$"[IncreasePickupRadius] OnGameLoaded() called - Load mode: {mode}");
+
+			// Reapply configuration when game loads
+			if (config != null)
+			{
+				config.ApplySettings();
+			}
 		}
 
 		/// <summary>
@@ -60,7 +74,29 @@ namespace MOD_NAMESPACE_PLACEHOLDER
 		/// </summary>
 		public void OnGameUnloaded()
 		{
-			Debug.Log("[MOD_NAME_PLACEHOLDER] OnGameUnloaded() called");
+			// Debug.Log"[IncreasePickupRadius] OnGameUnloaded() called");
+		}
+
+		/// <summary>
+		/// Get the current mod configuration.
+		/// </summary>
+		public static ModConfig GetConfig()
+		{
+			return config ?? ModConfig.GetDefault();
+		}
+
+		/// <summary>
+		/// Update the mod configuration and apply settings.
+		/// </summary>
+		public static void UpdateConfig(ModConfig newConfig)
+		{
+			if (newConfig != null)
+			{
+				config = newConfig;
+				config.ValidateSettings();
+				config.ApplySettings();
+				// Debug.Log"[IncreasePickupRadius] Configuration updated and applied");
+			}
 		}
 	}
 }

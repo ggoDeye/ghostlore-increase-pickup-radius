@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModInfo xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <name>MOD_NAME_PLACEHOLDER</name>
-  <description>MOD_DESCRIPTION_PLACEHOLDER
+  <name>Increase Pickup Radius</name>
+  <description>Increases the pickup radius for items with the AutoPickup attribute.
+
+Features:
+- Configurable pickup radius multiplier (default: 12.0x)
+- Configurable vacuum speed multiplier (default: 5.0x)
+- Affects consumables, crafting materials, and other AutoPickup items
+- Uses vacuum detection for far-away item pickup with faster movement
+- Performance optimized - sets values once during initialization, not every frame
+
+This mod makes it easier to collect items without having to walk directly over them. Items like potions, food, crafting materials, and other AutoPickup items will be detected and collected from a much larger distance.
 
 Backup your saves before using this mod.</description>
-  <activated>false</activated>
+  <activated>true</activated>
   <publishId>0</publishId>
 </ModInfo>
